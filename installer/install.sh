@@ -313,6 +313,7 @@ mount_all() {
 	[ -d "$H/bin" ] || return 0
 	mounted "$H/proc" || mount -t proc proc "$H/proc"
 	mounted "$H/dev" || mount -o bind /dev "$H/dev"
+	[ -f /etc/resolv.conf ] || printf 'nameserver %s\n' 1.1.1.1 8.8.8.8 > /etc/resolv.conf
 	cp /etc/resolv.conf "$H/etc/resolv.conf"
 	[ -s "$T/formatted" ] || return 0
 	mkdir -p "$R"
@@ -410,8 +411,11 @@ step_helper() {
 	tar xzf "$T/helper.tar.gz" -C "$H"
 	rm "$T/helper.tar.gz"
 	mount_all
+	# Alpine minirootfs has no CA certs yet; switch to HTTP for the bootstrap fetch
+	sed -i 's|https://|http://|g' "$H/etc/apk/repositories"
 	helper apk add --no-cache coreutils curl ca-certificates e2fsprogs tar xz zstd gnupg \
 		debootstrap debian-archive-keyring
+	helper update-ca-certificates
 }
 
 step_image() {
@@ -497,7 +501,10 @@ video_firmware() {
 	fi
 	rmdir "$T/android" 2>/dev/null || true
 	if [ -s "$fw" ]; then echo "Copied the video firmware from Android."
-	else echo "WARNING: no video firmware in Android. Videos play without the video chip."; fi
+	elif [ -f "$I/firmware/s5p-mfc-v10.fw" ]; then
+		cp "$I/firmware/s5p-mfc-v10.fw" "$fw" && chmod 644 "$fw" && chown 0:0 "$fw"
+		echo "Installed open-source MFC firmware (github.com/ElDavoo/open-exynos-mfc v0.3)."
+	else echo "WARNING: no video firmware found. Videos play without the video chip."; fi
 }
 
 # Some logins read only /etc/environment.
