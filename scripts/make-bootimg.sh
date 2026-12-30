@@ -8,7 +8,7 @@ KERNEL=${1:-$ROOT/kernel/arch/arm64/boot/Image}
 RAMDISK=${2:-$ROOT/out/initramfs.cpio.gz}
 QCDT=${3:-$ROOT/out/boot.qcdt}
 OUTPUT=${4:-$ROOT/out/boot-gtaxllte-linux-root.img}
-CMDLINE=${CMDLINE:-"console=ttySAC2,115200 earlycon loglevel=7 androidboot.hardware=universal7870 printk.devkmsg=on"}
+CMDLINE=${CMDLINE:-"console=ttySAC2,115200 earlycon loglevel=7 androidboot.hardware=universal7870 printk.devkmsg=on oops=continue"}
 
 for f in "$KERNEL" "$RAMDISK" "$QCDT"; do
     [ -f "$f" ] || { echo "missing input: $f" >&2; exit 1; }
